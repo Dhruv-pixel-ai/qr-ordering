@@ -5,6 +5,7 @@ const socket = typeof io !== "undefined" ? io() : null;
 let menu = [];
 let cart = {}; // id -> {item, qty}
 let activeCategory = null;
+let menuQuery = "";
 let totalTables = 12;
 let parcelTables = [16,17,18,19,20]; // updated from /api/config
 
@@ -45,7 +46,7 @@ socket && socket.on("menu_updated", (updatedMenu) => {
 
 function renderTabs() {
   const categories = [...new Set(menu.map((m) => m.category))];
-  activeCategory = categories[0];
+  if (!categories.includes(activeCategory)) activeCategory = categories[0];
   const tabsEl = document.getElementById("categoryTabs");
   tabsEl.innerHTML = categories
     .map((c) => `<div class="tab ${c === activeCategory ? "active" : ""}" data-cat="${c}">${c}</div>`)
@@ -61,11 +62,16 @@ function renderTabs() {
 }
 
 function renderMenu() {
-  const categories = [...new Set(menu.map((m) => m.category))];
+  const query = menuQuery.trim().toLocaleLowerCase();
+  const filteredMenu = query
+    ? menu.filter((item) => `${item.name || ""} ${item.desc || ""} ${item.category || ""}`.toLocaleLowerCase().includes(query))
+    : menu;
+  const categories = [...new Set(filteredMenu.map((m) => m.category))];
   const listEl = document.getElementById("menuList");
-  listEl.innerHTML = categories
+  document.getElementById("categoryTabs").classList.toggle("hidden", Boolean(query));
+  listEl.innerHTML = categories.length ? categories
     .map((cat) => {
-      const items = menu.filter((m) => m.category === cat);
+      const items = filteredMenu.filter((m) => m.category === cat);
       return `
         <section id="${cat}-section">
           <h2 class="category-title">${cat}</h2>
@@ -73,8 +79,12 @@ function renderMenu() {
         </section>
       `;
     })
-    .join("");
+    .join("") : `<p class="menu-search-empty">No menu items found for “${escapeHtml(menuQuery.trim())}”.</p>`;
   attachItemHandlers();
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
 
 function renderItemCard(item) {
@@ -164,6 +174,11 @@ document.getElementById("cartBtn").addEventListener("click", () => {
 });
 document.getElementById("closeCart").addEventListener("click", () => {
   document.getElementById("cartDrawer").classList.add("hidden");
+});
+
+document.getElementById("menuSearch").addEventListener("input", (event) => {
+  menuQuery = event.target.value;
+  renderMenu();
 });
 
 document.getElementById("placeOrderBtn").addEventListener("click", async () => {
