@@ -241,7 +241,8 @@ app.put("/api/printer-config", ah(async (req, res) => {
 
 // ---------- API: menu ----------
 app.get("/api/menu", ah(async (req, res) => {
-  res.json(await loadMenu());
+  const menu = await loadMenu();
+  res.json(req.query.source === "waiter" ? menu : menu.filter((item) => !item.waiterOnly));
 }));
 
 // ---------- API: billing settings (GST%, café details) ----------
@@ -334,7 +335,7 @@ app.post("/api/orders", ah(async (req, res) => {
   const menu = await loadMenu();
   const unavailable = items.filter((it) => {
     const menuItem = menu.find((m) => m.id === it.id);
-    return !menuItem || !menuItem.inStock;
+    return !menuItem || !menuItem.inStock || (menuItem.waiterOnly && (source !== "waiter" || Number(table) < (menuItem.minTable || 1)));
   });
   if (unavailable.length) {
     return res.status(400).json({
