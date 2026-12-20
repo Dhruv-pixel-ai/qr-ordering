@@ -128,12 +128,11 @@ function renderTabs() {
 }
 
 function renderMenu() {
-  const visibleMenu = menu.filter((item) => !item.waiterOnly);
-  const categories = orderedCategories().filter((cat) => visibleMenu.some((item) => item.category === cat));
+  const categories = orderedCategories();
   const listEl = document.getElementById("menuList");
   listEl.innerHTML = categories
     .map((cat) => {
-      const items = visibleMenu.filter((m) => m.category === cat);
+      const items = menu.filter((m) => m.category === cat);
       return `
         <section id="${cat}-section">
           <h2 class="category-title">${cat}</h2>
