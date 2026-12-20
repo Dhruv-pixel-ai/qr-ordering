@@ -157,6 +157,17 @@ async function seedIfEmpty(db) {
     }
   }
 
+  // Keep these waiter-only items available in databases that were populated
+  // before they were added to the JSON seed file.
+  const waiterOnlyItems = (readJsonIfExists(MENU_PATH) || []).filter((item) => item.waiterOnly);
+  for (const item of waiterOnlyItems) {
+    if ((await menuCol.countDocuments({ id: item.id })) === 0) {
+      await menuCol.insertOne(item);
+    } else if (item.id === "waiter_rmd_set") {
+      await menuCol.updateOne({ id: item.id }, { $set: { price: item.price } });
+    }
+  }
+
   if ((await settingsCol.countDocuments()) === 0) {
     const settings = readJsonIfExists(SETTINGS_PATH);
     if (settings) {
