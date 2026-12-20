@@ -26,7 +26,7 @@ async function init() {
     })
     .join("");
 
-  const res = await fetch("/api/menu?source=waiter");
+  const res = await fetch("/api/menu");
   menu = await res.json();
   renderTabs();
   renderMenu();
@@ -45,9 +45,7 @@ socket && socket.on("menu_updated", (updatedMenu) => {
 });
 
 function renderTabs() {
-  const tableNumber = Number(document.getElementById("tableSelect").value);
-  const visibleMenu = menu.filter((item) => !item.waiterOnly || tableNumber >= (item.minTable || 1));
-  const categories = [...new Set(visibleMenu.map((m) => m.category))];
+  const categories = [...new Set(menu.map((m) => m.category))];
   if (!categories.includes(activeCategory)) activeCategory = categories[0];
   const tabsEl = document.getElementById("categoryTabs");
   tabsEl.innerHTML = categories
@@ -65,10 +63,9 @@ function renderTabs() {
 
 function renderMenu() {
   const query = menuQuery.trim().toLocaleLowerCase();
-  const tableNumber = Number(document.getElementById("tableSelect").value);
   const filteredMenu = query
-    ? menu.filter((item) => (!item.waiterOnly || tableNumber >= (item.minTable || 1)) && `${item.name || ""} ${item.desc || ""} ${item.category || ""}`.toLocaleLowerCase().includes(query))
-    : menu.filter((item) => !item.waiterOnly || tableNumber >= (item.minTable || 1));
+    ? menu.filter((item) => `${item.name || ""} ${item.desc || ""} ${item.category || ""}`.toLocaleLowerCase().includes(query))
+    : menu;
   const categories = [...new Set(filteredMenu.map((m) => m.category))];
   const listEl = document.getElementById("menuList");
   document.getElementById("categoryTabs").classList.toggle("hidden", Boolean(query));
@@ -181,10 +178,6 @@ document.getElementById("closeCart").addEventListener("click", () => {
 
 document.getElementById("menuSearch").addEventListener("input", (event) => {
   menuQuery = event.target.value;
-  renderMenu();
-});
-document.getElementById("tableSelect").addEventListener("change", () => {
-  renderTabs();
   renderMenu();
 });
 
